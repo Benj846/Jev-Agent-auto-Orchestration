@@ -6,7 +6,7 @@
 - TypeSafe's Jev decision model answers six questions about each prompt (kind of work, reasoning depth, reading load, risk, prose vs code, topic continuity), then decides **where** it runs (main loop, roster subagent, background subagent, new session), **on which model tier** and **at what effort**.
 - Heavy and off-topic work goes to cheaper subagents, what comes back is capped at 15 lines, and the main model moves down only on light turns (never on a deep turn, never upwards; `routeMainModel: false` keeps it fixed).
 - Everything fails open: a classifier error, a timeout or low confidence leaves the request untouched.
-- Only a TypeSafe key is required (`typesafeApiKey` or `TYPESAFE_API_KEY`); without it the built-in classifier only suggests and raises.
+- Only a TypeSafe key is required (`typesafeApiKey`); without it the built-in classifier only suggests and raises.
 
 ## What it does
 
@@ -76,7 +76,7 @@ Options live under `pluginConfigs.<plugin id>.options` in `~/.claude/settings.js
 
 | Option | Default | Description |
 |---|---|---|
-| `typesafeApiKey` | — | Key for api.typesafe.ai (sensitive); empty falls back to `TYPESAFE_API_KEY` |
+| `typesafeApiKey` | — | Key for api.typesafe.ai (sensitive); the plugin reads no environment variable for it |
 | `provider` | `auto` | `auto` · `typesafe` · `builtin` |
 | `typesafeBaseUrl` / `typesafeModel` | api.typesafe.ai / `jev-1.14.0` | Jev-compatible endpoint and model id, pinned to the release the thresholds were tuned on (`jev-latest` moves) |
 | `classifySamples` | `3` | Jev calls per classification, in parallel, averaged (spec §3.1); `1` = single call |
@@ -173,7 +173,7 @@ JAO · 결정 적용: worker sonnet/high
 
 ## Privacy
 
-With a key set, the prompt and (with `contextWindow` > 0) the last few user requests, each cut to 160 characters, go to the Jev backend. Set `contextWindow` to 0 (prompt only), point `typesafeBaseUrl` at your own gateway, or set `provider` to `builtin` (nothing sent). Hints and logs never carry the user's text. The optional extensions send more, and only when switched on: `/jao render` sends the block text of the answer being rendered, `compactWithJev` sends the conversation with every tool result reduced to its size on each compaction, and a generated backend sends each route's `state` fields to the Jev API when it runs.
+With a key set, the prompt and (with `contextWindow` > 0) the last few user requests, each cut to 160 characters, go to the Jev backend. Set `contextWindow` to 0 (prompt only), point `typesafeBaseUrl` at your own gateway, or set `provider` to `builtin` (nothing sent). Hints and logs never carry the user's text. The optional extensions send more, and only when switched on: `/jao render` sends the block text of the answer being rendered, `compactWithJev` sends the conversation with every tool result reduced to its size on each compaction, and a generated backend sends each route's `state` fields to the Jev API when it runs. With `approvalContext` on (the default), a short approval such as "go ahead" also sends the last 300 characters of the assistant's previous message as `state.offer`; set `approvalContext` to false to stop that. The `TYPESAFE_API_KEY` read inside a generated backend (`backend-runtime.ts`) belongs to the server you generate and run yourself, not to the plugin.
 
 ## Develop
 

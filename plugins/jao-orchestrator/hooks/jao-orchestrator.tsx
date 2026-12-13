@@ -58,7 +58,7 @@
  * Privacy: with a key set, the prompt text (and, when contextWindow > 0,
  * the user's last few requests, truncated) is sent to the Jev backend. With
  * no key, the engine's built-in classifier answers and nothing leaves the
- * machine. The key comes from the plugin's options or TYPESAFE_API_KEY.
+ * machine. The key comes from the plugin's `typesafeApiKey` option only.
  */
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderNode } from 'claude-code'
@@ -108,7 +108,7 @@ import type { AgentNote } from './ui-text'
 const TAG = '[jao]'
 const ROSTER_PREFIX = 'jao-orchestrator:'
 /** The plugin's own version (plugin.json); SPEC_VERSION is the standard's. */
-const PLUGIN_VERSION = '0.9.0'
+const PLUGIN_VERSION = '0.9.1'
 const CONTEXT_CHARS = 160
 /** How much of the assistant's last message goes out as `state.offer` on a short approval (D-011). */
 const OFFER_CHARS = 300
@@ -127,7 +127,7 @@ const PREV_MAIN_MODEL = { plugin: 'jao-orchestrator', key: 'prevMainModel' } as 
 const PREV_HINT_AWAY = { plugin: 'jao-orchestrator', key: 'prevHintAway' } as const
 
 interface Config {
-  /** Resolved backend; `resolveBackend` may lift `builtin` to `typesafe` from the environment. */
+  /** Resolved backend (`typesafe` only when `typesafeApiKey` is set). */
   provider: 'typesafe' | 'builtin'
   /** The `provider` option as given: `auto`, `typesafe` or `builtin`. */
   forced: string
@@ -188,8 +188,6 @@ interface Remembered {
 interface State {
   /** Read from $.store once per process; /jao on|off writes both. */
   enabled: boolean | null
-  /** Whether TYPESAFE_API_KEY has been looked up in the environment. */
-  envChecked: boolean
   /** Samples that reached the last classification (for the ledger). */
   lastSamples: number
   announced: boolean
@@ -326,25 +324,6 @@ async function isEnabled($: EngineInterface, config: Config, state: State): Prom
   return state.enabled
 }
 
-/**
- * With no `typesafeApiKey` option and `provider` not forced to `builtin`, the
- * TYPESAFE_API_KEY environment variable stands in, once per process.
- */
-async function resolveBackend($: EngineInterface, config: Config, state: State): Promise<void> {
-  if (state.envChecked) return
-  state.envChecked = true
-  if (config.provider !== 'builtin' || config.forced === 'builtin') return
-  try {
-    const key = (await $.env.get('TYPESAFE_API_KEY'))?.trim()
-    if (key) {
-      config.apiKey = key
-      config.provider = 'typesafe'
-    }
-  } catch {
-    // no environment access: stay on the built-in classifier
-  }
-}
-
 /** Writes one transcript line in the configured style: the sentence, the technical line, or both. */
 function say($: EngineInterface, config: Config, plain: string, technical: string): void {
   if (config.logStyle !== 'technical' && plain) $.ui.log(plain)
@@ -395,7 +374,6 @@ async function classify(
   recent: readonly string[],
   offer: string | null = null,
 ): Promise<Answers | null> {
-  await resolveBackend($, config, state)
   if (state.breaker.open) return null
   const fail = (why: string): null => {
     const opened = state.breaker.failed()
@@ -463,8 +441,7 @@ async function jevAsk(
   questions: Record<string, WireQuestion>,
   timeoutMs: number,
 ): Promise<WireAnswers> {
-  await resolveBackend($, config, state)
-  if (config.provider !== 'typesafe') throw new Error('no TypeSafe key (set typesafeApiKey or TYPESAFE_API_KEY)')
+  if (config.provider !== 'typesafe') throw new Error('no TypeSafe key (set typesafeApiKey)')
   const call = async (): Promise<WireAnswers> => {
     const response = await $.http.fetch(config.url, { method: 'POST', headers: requestHeaders(config.apiKey), body: askBody(config.jevModel, jevState, questions) })
     if (!response.ok) throw new Error(`jev responded ${response.status}`)
@@ -784,7 +761,7 @@ export const register: Register = (on, options) => {
   const pending = pendingDecisions()
   const state: State = {
     enabled: null,
-    envChecked: false, lastSamples: 1,
+    lastSamples: 1,
     announced: false,
     turnDecision: null,
     appliedTurnId: undefined,
@@ -842,7 +819,6 @@ export const register: Register = (on, options) => {
         if (config.logDecisions) $.ui.log(`${TAG} backend tool is not available in this session: ${String(error)}`)
       }
     }
-    await resolveBackend($, config, state)
     announce($, config, state)
     return next(e)
   })
@@ -899,7 +875,6 @@ export const register: Register = (on, options) => {
       if (config.logDecisions) $.ui.log(`${TAG} ${line}`)
     }
     try {
-      await resolveBackend($, config, state)
       if (config.provider !== 'typesafe') {
         tell(config.locale === 'ko' ? '문맥 압축: TypeSafe 키가 없어 엔진 기본 요약을 씁니다' : 'compaction: no TypeSafe key, using the built-in summary')
         return next(e)
@@ -938,7 +913,6 @@ export const register: Register = (on, options) => {
 
   // --- classify the prompt, decide, hint ----------------------------------
   on('prompt.submit', async ($, e, next) => {
-    await resolveBackend($, config, state)
     announce($, config, state)
     if (!(await isEnabled($, config, state))) return next(e)
     // A delivery is not a request (D-017): a background task's notification,

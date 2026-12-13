@@ -1,11 +1,11 @@
 {
   "name": "jao-orchestrator",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "JAO (Jev Agent Auto-Orchestration) reference implementation. Classifies every prompt with TypeSafe's Jev decision model — kind of work, reasoning depth, reading load, risk, prose vs code, topic continuity — and decides where it runs (main loop, a roster subagent, a background subagent, or a new session), on which model tier and at what effort. Korean-first question set with an English set; protects the main session's context by delegating heavy and off-topic work and capping what comes back.",
   "author": {
     "name": "Jev-Agent-auto-orchestration contributors"
   },
-  "homepage": "https://github.com/ysu7120-lab/Jev-Agent-auto-orchestration",
+  "homepage": "https://github.com/ysu7120-lab/Jev-Agent-auto-Orchestration",
   "license": "PolyForm-Noncommercial-1.0.0",
   "types": "./types/index.d.ts",
   "keywords": [
@@ -22,7 +22,7 @@
     "typesafeApiKey": {
       "type": "string",
       "title": "TypeSafe API key",
-      "description": "Key for api.typesafe.ai. Left empty, the TYPESAFE_API_KEY environment variable is used when set. Without either, the engine's built-in classifier is used: kind only, no confidence, so the router only suggests and raises, never lowers or enforces.",
+      "description": "Key for api.typesafe.ai. Without it, the engine's built-in classifier is used: kind only, no confidence, so the router only suggests and raises, never lowers or enforces.",
       "default": "",
       "sensitive": true
     },

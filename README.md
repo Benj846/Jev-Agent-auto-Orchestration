@@ -77,7 +77,6 @@
 }
 ```
 
-- 키는 `typesafeApiKey` 대신 환경 변수 `TYPESAFE_API_KEY` 로 줘도 됩니다.
 - 키가 없으면 Claude Code 내장 분류기로 동작하되 **권고와 상향만** 합니다(신뢰도가 없어 하향·강제는 하지 않음).
 - 전체 옵션은 [플러그인 README](plugins/jao-orchestrator/README.md).
 
@@ -100,7 +99,7 @@
 
 ### 시작하기
 
-1. 위 명령으로 설치하고 `~/.claude/settings.json` 에 `typesafeApiKey`(또는 환경 변수 `TYPESAFE_API_KEY`)를 둡니다.
+1. 위 명령으로 설치하고 `~/.claude/settings.json` 에 `typesafeApiKey` 를 둡니다.
 2. 새 세션을 엽니다. 설치·갱신은 다음 세션부터 적용됩니다.
 3. 한국어로 평소처럼 요청합니다. 프롬프트 위 밴드와 Agent 행에 결정이 사람 말로 보이고, `/jao status` 로 상태를 확인합니다.
 
